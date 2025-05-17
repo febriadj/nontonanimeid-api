@@ -5,8 +5,11 @@ dotenv.config();
 import express, { Application } from "express";
 import morgan from "morgan";
 import error from "@/middlewares/error";
+import mongo from "@/configs/mongo";
 
 const app: Application = express();
+
+mongo();
 
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
