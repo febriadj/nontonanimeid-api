@@ -1,0 +1,4 @@
+# This file is used to define attributes for files in the repository.
+# It can be used to set up line endings, diff settings, and other attributes.
+# For more information, see: https://git-scm.com/docs/gitattributes
+* text=auto eol=lf
