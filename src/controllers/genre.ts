@@ -1,0 +1,55 @@
+import { NextFunction as Next, Request, Response } from "express";
+import { v4 as uuidv4 } from "uuid";
+import Puppeteer from "@/configs/puppeteer";
+import Genre, { GenreDoc } from "@/models/genre";
+
+export const GetGenreList = async (
+    req: Request,
+    res: Response,
+    next: Next,
+): Promise<void> => {
+    const browser = new Puppeteer();
+
+    try {
+        let genres = [] as GenreDoc[];
+        const storedGenre = await Genre.countDocuments();
+
+        if (storedGenre) {
+            genres = await Genre.find();
+        } else {
+            const page = await browser.get(
+                `${process.env.NONTONANIMEID_HOST}/genres`,
+            );
+            const elements = await page.$$eval(
+                ".genre-grid-container > a",
+                (cards) =>
+                    cards.map(
+                        (card) =>
+                            card.querySelector(
+                                ".card-info-area > .title-line h3",
+                            )?.textContent,
+                    ),
+            );
+
+            await Genre.deleteMany();
+            await Genre.insertMany(
+                elements.map((name) => ({
+                    _id: uuidv4(),
+                    context_id: name?.toLowerCase().replace(/\s+/g, "-"),
+                    name,
+                })),
+            );
+
+            genres = await Genre.find();
+        }
+
+        res.status(200).json({
+            success: true,
+            data: genres,
+        });
+    } catch (err) {
+        next(err);
+    } finally {
+        await browser.destroy();
+    }
+};
