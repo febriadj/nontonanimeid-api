@@ -88,6 +88,29 @@ export const GetAnimesByGenre = async (
         const page = await browser.get(
             `${process.env.NONTONANIMEID_HOST}/genres/${genre}/page/${currentPage}`,
         );
+
+        const pagination = await page.$eval(".result", (content) => {
+            const cardsOnCurrentPage =
+                content.querySelectorAll(".archive .as-anime-grid > a")
+                    ?.length || 0;
+            const pages =
+                content
+                    .querySelector(".pagination div > .pages")
+                    ?.textContent.split(" ") || [];
+
+            return {
+                page: Number(pages[1]) || 0,
+                page_size: Number(pages[3]) || 0,
+                data_size: 20 * (Number(pages[3]) - 1) + cardsOnCurrentPage,
+                data_per_page: 20,
+                prev: Number(pages[1]) > 1 || 0 ? Number(pages[1]) - 1 : 0,
+                next:
+                    Number(pages[1]) < Number(pages[3]) || 0
+                        ? Number(pages[1]) + 1
+                        : 0,
+            };
+        });
+
         const elements = await page.$$eval(
             ".archive .as-anime-grid > a",
             (cards) =>
@@ -130,6 +153,7 @@ export const GetAnimesByGenre = async (
 
         res.status(200).json({
             success: true,
+            pagination,
             data: elements,
         });
     } catch (err) {
