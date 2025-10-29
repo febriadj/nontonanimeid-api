@@ -23,20 +23,40 @@ export const GetGenreList = async (
             const elements = await page.$$eval(
                 ".genre-grid-container > a",
                 (cards) =>
-                    cards.map(
-                        (card) =>
+                    cards.map((card) => ({
+                        name:
                             card.querySelector(
                                 ".card-info-area > .title-line h3",
-                            )?.textContent,
-                    ),
+                            )?.textContent || "",
+                        poster:
+                            card
+                                .querySelector(".card-thumbnail img")
+                                ?.getAttribute("src") || "",
+                        registered_items:
+                            Number(
+                                card
+                                    .querySelector(
+                                        ".card-info-area > .genre-details > .count > span",
+                                    )
+                                    ?.textContent.split(" ")[1],
+                            ) || 0,
+                        currently_airing:
+                            Number(
+                                card
+                                    .querySelector(
+                                        ".card-info-area > .genre-details > .ongoing > span",
+                                    )
+                                    ?.textContent.split(" ")[0],
+                            ) || 0,
+                    })),
             );
 
             await Genre.deleteMany();
             await Genre.insertMany(
-                elements.map((name) => ({
+                elements.map((el) => ({
+                    ...el,
                     _id: uuidv4(),
-                    context_id: name?.toLowerCase().replace(/\s+/g, "-"),
-                    name,
+                    context_id: el.name?.toLowerCase().replace(/\s+/g, "-"),
                 })),
             );
 
