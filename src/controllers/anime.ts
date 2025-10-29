@@ -115,3 +115,66 @@ export const GetAnime = async (
         await browser.destroy();
     }
 };
+
+export const GetAnimeEpisodes = async (
+    req: Request,
+    res: Response,
+    next: Next,
+): Promise<void> => {
+    const browser = new Puppeteer();
+
+    try {
+        const page = await browser.get(
+            `${process.env.NONTONANIMEID_HOST}/anime/${req.params.id}`,
+        );
+
+        const elements = await page.$$eval(".episode-list-items > a", (cards) =>
+            cards.reverse().map((card) => {
+                const [month, day, year] =
+                    card
+                        .querySelector(".ep-date")
+                        ?.textContent.replace(",", "")
+                        .split(" ") || [];
+                const release_at = new Date(
+                    Number(year),
+                    [
+                        "jan",
+                        "feb",
+                        "mar",
+                        "apr",
+                        "mei",
+                        "jun",
+                        "jul",
+                        "agu",
+                        "sep",
+                        "okt",
+                        "nov",
+                        "des",
+                    ].indexOf(month.toLowerCase()),
+                    Number(day),
+                );
+
+                return {
+                    episode: Number(
+                        card
+                            .querySelector(".ep-title")
+                            ?.textContent.split(" ")
+                            .reverse()[0] || 0,
+                    ),
+                    release_at: release_at
+                        ? new Date(release_at).toISOString()
+                        : "",
+                };
+            }),
+        );
+
+        res.status(200).json({
+            success: true,
+            data: elements,
+        });
+    } catch (err) {
+        next(err);
+    } finally {
+        await browser.destroy();
+    }
+};
