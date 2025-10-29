@@ -1,4 +1,5 @@
 import { NextFunction as Next, Request, Response } from "express";
+import { v4 as uuidv4 } from "uuid";
 import Puppeteer from "@/configs/puppeteer";
 import Anime, { AnimeDoc } from "@/models/anime";
 
@@ -98,6 +99,7 @@ export const GetAnime = async (
             });
 
             anime = await Anime.insertOne({
+                _id: uuidv4(),
                 context_id: req.params.id,
                 ...element,
             });
