@@ -1,7 +1,7 @@
+import Puppeteer from "@/configs/puppeteer";
 import { NextFunction as Next, Request, Response } from "express";
 import { v4 as uuidv4 } from "uuid";
-import Puppeteer from "@/configs/puppeteer";
-import Anime, { AnimeDoc } from "@/models/anime";
+import { Anime, AnimeDoc } from "@/models/anime";
 
 export const GetAnime = async (
     req: Request,
@@ -11,11 +11,11 @@ export const GetAnime = async (
     const browser = new Puppeteer();
 
     try {
-        let anime = {} as AnimeDoc;
+        let data = {} as AnimeDoc;
         const storedAnime = await Anime.findOne({ context_id: req.params.id });
 
         if (storedAnime) {
-            anime = storedAnime;
+            data = storedAnime;
         } else {
             const page = await browser.get(
                 `${process.env.NONTONANIMEID_HOST}/anime/${req.params.id}`,
@@ -98,7 +98,7 @@ export const GetAnime = async (
                 };
             });
 
-            anime = await Anime.insertOne({
+            data = await Anime.insertOne({
                 _id: uuidv4(),
                 context_id: req.params.id,
                 ...element,
@@ -107,70 +107,7 @@ export const GetAnime = async (
 
         res.status(200).json({
             success: true,
-            data: anime,
-        });
-    } catch (err) {
-        next(err);
-    } finally {
-        await browser.destroy();
-    }
-};
-
-export const GetAnimeEpisodes = async (
-    req: Request,
-    res: Response,
-    next: Next,
-): Promise<void> => {
-    const browser = new Puppeteer();
-
-    try {
-        const page = await browser.get(
-            `${process.env.NONTONANIMEID_HOST}/anime/${req.params.id}`,
-        );
-
-        const elements = await page.$$eval(".episode-list-items > a", (cards) =>
-            cards.reverse().map((card) => {
-                const [month, day, year] =
-                    card
-                        .querySelector(".ep-date")
-                        ?.textContent.replace(",", "")
-                        .split(" ") || [];
-                const release_at = new Date(
-                    Number(year),
-                    [
-                        "jan",
-                        "feb",
-                        "mar",
-                        "apr",
-                        "mei",
-                        "jun",
-                        "jul",
-                        "agu",
-                        "sep",
-                        "okt",
-                        "nov",
-                        "des",
-                    ].indexOf(month.toLowerCase()),
-                    Number(day),
-                );
-
-                return {
-                    episode: Number(
-                        card
-                            .querySelector(".ep-title")
-                            ?.textContent.split(" ")
-                            .reverse()[0] || 0,
-                    ),
-                    release_at: release_at
-                        ? new Date(release_at).toISOString()
-                        : "",
-                };
-            }),
-        );
-
-        res.status(200).json({
-            success: true,
-            data: elements,
+            data,
         });
     } catch (err) {
         next(err);

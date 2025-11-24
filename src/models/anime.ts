@@ -22,90 +22,89 @@ export interface AnimeDoc extends Document<string> {
     updated_at: Schema.Types.Date;
 }
 
-const AnimeSchema = new Schema<AnimeDoc>(
-    {
-        _id: {
-            type: Schema.Types.String,
-            default: uuidv4(),
+export const Anime = model<AnimeDoc>(
+    "Anime",
+    new Schema<AnimeDoc>(
+        {
+            _id: {
+                type: Schema.Types.String,
+                default: uuidv4(),
+            },
+            context_id: {
+                type: Schema.Types.String,
+                required: true,
+                unique: true,
+            },
+            title: {
+                type: Schema.Types.String,
+                trim: true,
+                required: true,
+            },
+            title_in_english: {
+                type: Schema.Types.String,
+                trim: true,
+                default: "",
+            },
+            poster: {
+                type: Schema.Types.String,
+                default: "",
+            },
+            synopsis: {
+                type: Schema.Types.String,
+                default: "",
+            },
+            rate: {
+                type: Schema.Types.String,
+                default: "",
+            },
+            type: {
+                type: Schema.Types.String,
+                default: "",
+            },
+            synonym: {
+                type: Schema.Types.String,
+                trim: true,
+                default: "",
+            },
+            studios: {
+                type: [String],
+                default: [],
+            },
+            total_episode: {
+                type: Schema.Types.Number,
+                default: 0,
+            },
+            trailer_url: {
+                type: Schema.Types.String,
+                default: "",
+            },
+            avarage_duration_in_minutes: {
+                type: Schema.Types.Number,
+                default: 0,
+            },
+            release_date: {
+                type: Schema.Types.String,
+                default: "",
+            },
+            status: {
+                type: Schema.Types.String,
+                default: "",
+            },
+            season: {
+                type: Schema.Types.String,
+                default: "",
+            },
+            genres: {
+                type: [String],
+                default: [],
+            },
         },
-        context_id: {
-            type: Schema.Types.String,
-            required: true,
-            unique: true,
+        {
+            collection: "animes",
+            timestamps: {
+                createdAt: "created_at",
+                updatedAt: "updated_at",
+            },
         },
-        title: {
-            type: Schema.Types.String,
-            trim: true,
-            required: true,
-        },
-        title_in_english: {
-            type: Schema.Types.String,
-            trim: true,
-            default: "",
-        },
-        poster: {
-            type: Schema.Types.String,
-            default: "",
-        },
-        synopsis: {
-            type: Schema.Types.String,
-            default: "",
-        },
-        rate: {
-            type: Schema.Types.String,
-            default: "",
-        },
-        type: {
-            type: Schema.Types.String,
-            default: "",
-        },
-        synonym: {
-            type: Schema.Types.String,
-            trim: true,
-            default: "",
-        },
-        studios: {
-            type: [String],
-            default: [],
-        },
-        total_episode: {
-            type: Schema.Types.Number,
-            default: 0,
-        },
-        trailer_url: {
-            type: Schema.Types.String,
-            default: "",
-        },
-        avarage_duration_in_minutes: {
-            type: Schema.Types.Number,
-            default: 0,
-        },
-        release_date: {
-            type: Schema.Types.String,
-            default: "",
-        },
-        status: {
-            type: Schema.Types.String,
-            default: "",
-        },
-        season: {
-            type: Schema.Types.String,
-            default: "",
-        },
-        genres: {
-            type: [String],
-            default: [],
-        },
-    },
-    {
-        collection: "animes",
-        timestamps: {
-            createdAt: "created_at",
-            updatedAt: "updated_at",
-        },
-    },
+    ),
 );
-
-const Anime = model<AnimeDoc>("Anime", AnimeSchema);
-
-export default Anime;
