@@ -1,0 +1,8 @@
+services:
+    nontonanimeid_api:
+        build: .
+        image: nontonanimeid_api:latest
+        ports:
+            - "${DOCKER_PORT:-8080}:8080"
+        restart: always
+        container_name: nontonanimeid_api
