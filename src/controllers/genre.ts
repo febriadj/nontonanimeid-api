@@ -1,55 +1,52 @@
+import axios from "axios";
+import * as cheerio from "cheerio";
+import Genre from "@/models/genre";
 import { NextFunction as Next, Request, Response } from "express";
 import { v4 as uuidv4 } from "uuid";
-import Puppeteer from "@/configs/puppeteer";
-import Genre, { GenreDoc } from "@/models/genre";
 
 export const GetGenreList = async (
     req: Request,
     res: Response,
     next: Next,
 ): Promise<void> => {
-    const browser = new Puppeteer();
-
     try {
-        let genres = [] as GenreDoc[];
+        const response = await axios.get(
+            `${process.env.NONTONANIMEID_HOST}/genres`,
+        );
+        const $: cheerio.CheerioAPI = cheerio.load(response.data);
         const storedGenre = await Genre.countDocuments();
 
         if (storedGenre) {
-            genres = await Genre.find();
+            const data = await Genre.find();
+
+            res.status(200).json({
+                success: true,
+                data,
+            });
         } else {
-            const page = await browser.get(
-                `${process.env.NONTONANIMEID_HOST}/genres`,
-            );
-            const elements = await page.$$eval(
-                ".genre-grid-container > a",
-                (cards) =>
-                    cards.map((card) => ({
-                        name:
-                            card.querySelector(
-                                ".card-info-area > .title-line h3",
-                            )?.textContent || "",
-                        poster:
-                            card
-                                .querySelector(".card-thumbnail img")
-                                ?.getAttribute("src") || "",
-                        registered_items:
-                            Number(
-                                card
-                                    .querySelector(
-                                        ".card-info-area > .genre-details > .count > span",
-                                    )
-                                    ?.textContent.split(" ")[1],
-                            ) || 0,
-                        currently_airing:
-                            Number(
-                                card
-                                    .querySelector(
-                                        ".card-info-area > .genre-details > .ongoing > span",
-                                    )
-                                    ?.textContent.split(" ")[0],
-                            ) || 0,
-                    })),
-            );
+            const elements: any[] = [];
+
+            $(".genre-grid-container > a").each((i, card) => {
+                elements.push({
+                    name: $(card).find(".title-line h3")?.text() || "",
+                    poster:
+                        $(card).find(".card-thumbnail img").attr("src") || "",
+                    registered_items: Number(
+                        $(card)
+                            .find(
+                                ".card-info-area > .genre-details > .count > span",
+                            )
+                            .text() || 0,
+                    ),
+                    currently_airing: Number(
+                        $(card)
+                            .find(
+                                ".card-info-area > .genre-details > .ongoing > span",
+                            )
+                            .text() || 0,
+                    ),
+                });
+            });
 
             await Genre.deleteMany();
             await Genre.insertMany(
@@ -60,17 +57,15 @@ export const GetGenreList = async (
                 })),
             );
 
-            genres = await Genre.find();
-        }
+            const data = await Genre.find();
 
-        res.status(200).json({
-            success: true,
-            data: genres,
-        });
+            res.status(200).json({
+                success: true,
+                data,
+            });
+        }
     } catch (err) {
         next(err);
-    } finally {
-        await browser.destroy();
     }
 };
 
@@ -79,86 +74,64 @@ export const GetAnimesByGenre = async (
     res: Response,
     next: Next,
 ): Promise<void> => {
-    const browser = new Puppeteer();
-
     try {
-        const { page: currentPage = 1 } = req.query;
         const { genre } = req.params;
+        const { page: currentPage = 1 } = req.query;
 
-        const page = await browser.get(
+        const response = await axios.get(
             `${process.env.NONTONANIMEID_HOST}/genres/${genre}/page/${currentPage}`,
         );
+        const $: cheerio.CheerioAPI = cheerio.load(response.data);
 
-        const pagination = await page.$eval(".result", (content) => {
-            const cardsOnCurrentPage =
-                content.querySelectorAll(".archive .as-anime-grid > a")
-                    ?.length || 0;
-            const pages =
-                content
-                    .querySelector(".pagination div > .pages")
-                    ?.textContent.split(" ") || [];
+        const cardsOnCurrentPage =
+            $(".result .archive .as-anime-grid > a").toArray().length || 0;
+        const pages = $(".result .pagination div > .pages").text().split(" ");
+        const data: Array<{}> = [];
 
-            return {
+        $(".result .archive .as-anime-grid > a").each((i, card) => {
+            data.push({
+                context_id: $(card).attr("href")?.split("/").reverse()[1] || "",
+                title: $(card).find(".as-anime-title")?.text() || "",
+                poster:
+                    $(card).find(".as-card-thumbnail img").attr("src") || "",
+                season:
+                    $(card).find(".as-season").text().trim().split("\n")[1] ||
+                    "",
+                rate:
+                    $(card).find(".as-rating").text().trim().split(" ")[1] ||
+                    "",
+                type:
+                    $(card)
+                        .find(".as-type")
+                        .text()
+                        .trim()
+                        .split(" ")
+                        .splice(1)
+                        .join(" ") || "",
+                synopsis: $(card).find(".as-synopsis").text().trim() || "",
+                genres: $(card)
+                    .find(".as-card-content .as-genres .as-genre-tag")
+                    .toArray()
+                    .map((genre) => $(genre).text().trim() || ""),
+            });
+        });
+
+        res.status(200).json({
+            success: true,
+            pagination: {
                 page: Number(pages[1]) || 0,
                 page_size: Number(pages[3]) || 0,
                 data_size: 20 * (Number(pages[3]) - 1) + cardsOnCurrentPage,
                 data_per_page: 20,
-                prev: Number(pages[1]) > 1 || 0 ? Number(pages[1]) - 1 : 0,
+                prev: Number(pages[1]) > 1 ? Number(pages[1]) - 1 : 0,
                 next:
-                    Number(pages[1]) < Number(pages[3]) || 0
+                    Number(pages[1]) < Number(pages[3])
                         ? Number(pages[1]) + 1
                         : 0,
-            };
-        });
-
-        const elements = await page.$$eval(
-            ".archive .as-anime-grid > a",
-            (cards) =>
-                cards.map((card) => {
-                    return {
-                        context_id: card
-                            .getAttribute("href")
-                            ?.split("/")
-                            .reverse()[1],
-                        title: card.querySelector(".as-anime-title")
-                            ?.textContent,
-                        poster: card
-                            .querySelector(".as-card-thumbnail img")
-                            ?.getAttribute("src"),
-                        season: card
-                            .querySelector(".as-season")
-                            ?.textContent?.trim()
-                            .split("\n")[1],
-                        rate: card
-                            .querySelector(".as-rating")
-                            ?.textContent?.trim()
-                            .split(" ")[1],
-                        type: card
-                            .querySelector(".as-type")
-                            ?.textContent?.trim()
-                            .split(" ")
-                            .splice(1)
-                            .join(" "),
-                        synopsis: card
-                            .querySelector(".as-synopsis")
-                            ?.textContent?.trim(),
-                        genres: [
-                            ...(card.querySelectorAll(
-                                ".as-card-content .as-genres .as-genre-tag",
-                            ) as NodeListOf<HTMLElement>),
-                        ].map((genre) => genre.textContent?.trim() || ""),
-                    };
-                }),
-        );
-
-        res.status(200).json({
-            success: true,
-            pagination,
-            data: elements,
+            },
+            data,
         });
     } catch (err) {
         next(err);
-    } finally {
-        await browser.destroy();
     }
 };
