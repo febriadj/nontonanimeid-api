@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { GetAnimesByGenre, GetGenreList } from "@/controllers/genre";
 import { GetAnimeByDay } from "@/controllers/schedule";
-import { GetAnime } from "@/controllers/anime";
+import { GetAnimeDetail, GetAnimeList } from "@/controllers/anime";
 import { GetEpisodeAndStream, GetEpisodes } from "@/controllers/episode";
 
 const router = Router();
@@ -14,7 +14,8 @@ router.get("/genres/:genre", GetAnimesByGenre);
 router.get("/schedule", GetAnimeByDay);
 
 // @/controllers/anime
-router.get("/anime/:id", GetAnime);
+router.get("/anime/:id", GetAnimeDetail);
+router.get("/anime", GetAnimeList);
 
 // @/controllers/episode
 router.get("/anime/:id/episodes", GetEpisodes);
