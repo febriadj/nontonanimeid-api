@@ -22,7 +22,7 @@ app.get("/", (req, res) => {
     res.status(200).send("hello, world!");
 });
 
-app.use("/v1", routes);
+app.use(routes);
 app.use(error);
 
 export default app;
